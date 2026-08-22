@@ -1,49 +1,66 @@
 # Контекст проекта для Claude Code
 
-Этот файл — передача дел из сессии Claude (Cowork), где проект был собран.
-Claude Code читает `CLAUDE.md` из корня проекта автоматически.
-
 ## Что это
 
-Прототип трекера восстановления мышц. Пришёл архивом `muscle-rest.zip`
-(Downloads/Telegram Desktop) как **статический веб-прототип** — не Android-проект.
-В этой сессии к нему добавлена Android-обёртка и собран APK.
+Трекер восстановления мышц: отметил тренировку → мышца уходит в восстановление,
+после — таймер отдыха идёт вверх, чтобы понимать, что дольше всего простаивает.
 
-Структура и детали — в `README.md`. Коротко:
+Изначально пришёл архивом как статический веб-прототип. Сейчас это веб-приложение
+плюс тонкая Android-обёртка над ним. Детали — в `README.md`.
 
 ```
-web/       прототип как был в архиве, ни строчки не менялось
+web/       прототип: вся логика здесь
 android/   Gradle-проект: одна Activity с WebView на file:///android_asset/index.html
-tools/     offline-сборка APK без Android SDK
 ```
 
-## Что уже сделано
+## Состояние
 
-- `web/` — содержимое архива, перенесено без изменений.
-- `android/` — Gradle-проект (AGP 8.5.2, compileSdk 34, minSdk 24, applicationId `rest.muscle.app`).
-  `assets.srcDirs = ["../../web"]`, так что прототип правится в одном месте.
-- Иконка: сгенерирована скриптом (кольцо восстановления), 5 плотностей в `android/app/src/main/res/mipmap-*`.
-- `tools/build-apk.sh` — сборка APK без Android SDK и Gradle.
-- Один коммит на ветке `main`. **Не запушено** — см. «Что осталось».
+- **Репозиторий:** https://github.com/StaryRavin/muscle-rest (public, ветка `main`).
+- **Сохранение работает.** `save()`/`load()` в `web/app.js`, ключ `muscle-rest.v1`
+  в `localStorage`, формат `{ v, timeOffset, state }`.
+- **Режимы тренировки:** разминка 12 ч, обычная 36 ч, тяжёлая 60 ч — таблица `MODES`
+  в `app.js`, пункты выпадашки строятся из неё.
+- **Тулчейн современный:** AGP 9.3.1, Gradle 9.5, compileSdk/targetSdk 37 (Android 17),
+  minSdk 24. Wrapper в репозитории.
+- **На телефоне ещё не запускался.** Установка проверялась, работа приложения — нет.
+
+## Формат данных — не менять
+
+Требование владельца: **при обновлениях счётчики не должны сбрасываться.**
+Отсюда несколько запретов:
+
+- Ключ `muscle-rest.v1` и форма `{ v, timeOffset, state }`, где
+  `state[id] = { t, rec } | null`, остаются как есть. Поле `v` — задел на миграцию:
+  если формат всё же придётся менять, поднимаем `v` и пишем конвертацию из v1,
+  а не бросаем старые данные.
+- **Нельзя уходить с `file://` на `WebViewAssetLoader`.** Это сменит origin
+  (`https://appassets.androidplatform.net`), а `localStorage` привязан к origin —
+  все отметки осиротеют. Именно поэтому в `MainActivity` до сих пор
+  `setAllowFileAccessFromFileURLs(true)`, хотя это и не лучшая практика.
+- **Нельзя менять debug-ключ подписи.** Другая подпись = переустановка с нуля,
+  а вместе с ней стирается каталог данных приложения. Пока Gradle использует
+  дефолтный `~/.android/debug.keystore`, `adb install -r` данные сохраняет.
 
 ## Собранные APK
 
-В `Downloads\muscle-rest\` лежат два, подписаны **разными** ключами:
+Лежат в `Downloads\muscle-rest\`, подписаны **разными** ключами:
 
-- `muscle-rest-0.1.0.apk` (82 КБ) — актуальный, собран Gradle 8.9 из этого репозитория.
-  versionCode 2, targetSdk 34, подпись v2. Внутри прототип с сохранением и «разминкой».
-- `muscle-rest-1.0.apk` (78 КБ) — старый, из offline-сборки (`tools/build-apk.sh`),
-  targetSdk 29, подпись v1. Прототип без сохранения. Оставлен для истории.
+- `muscle-rest-0.1.0.apk` (115 КБ) — актуальный. versionCode 2, targetSdk 37,
+  подпись v2, debug-keystore Gradle.
+- `muscle-rest-1.0.apk` (78 КБ) — реликт первой offline-сборки, targetSdk 29,
+  подпись v1, без сохранения состояния. Ставить поверх нельзя.
 
-Ни один на устройстве не запускался.
+## Локальный тулчейн
 
-## Локальный тулчейн (поставлен в этой сессии)
+Поставлен в этой сессии, в PATH не прописан:
 
 - JDK 17: `C:\Program Files\Microsoft\jdk-17.0.20.101-hotspot` (winget `Microsoft.OpenJDK.17`)
-- Android SDK: `C:\Android\sdk` — cmdline-tools, platform-tools, `platforms;android-34`, `build-tools;34.0.0`
-- Gradle 8.9: `C:\Android	ools\gradle-8.9` (нужен был один раз, чтобы сгенерировать wrapper)
+- Android SDK: `C:\Android\sdk` — cmdline-tools, platform-tools,
+  `platforms;android-34`, `platforms;android-37.1`, `build-tools;34.0.0`, `build-tools;37.0.0`
+- Gradle 9.5 качает сам wrapper. Отдельный Gradle 8.9 в `C:\Android\tools\gradle-8.9`
+  нужен был один раз для генерации wrapper, больше не используется.
 
-В PATH ничего не прописано. Для сборки:
+Сборка:
 
 ```powershell
 $env:JAVA_HOME = "C:\Program Files\Microsoft\jdk-17.0.20.101-hotspot"
@@ -51,59 +68,47 @@ $env:ANDROID_HOME = "C:\Android\sdk"
 cd android; .\gradlew.bat assembleDebug
 ```
 
-## Что осталось
+Установка (Play Protect ругается на debug-подпись — это ожидаемо,
+в диалоге надо жать неприметную ссылку «Все равно установить»):
 
-1. ~~Запушить в GitHub~~ — **сделано:** https://github.com/StaryRavin/muscle-rest
-
-2. ~~Сохранение состояния~~ — **сделано.** `web/app.js`: `save()`/`load()`,
-   ключ `muscle-rest.v1` в `localStorage`. Заодно убран демо-сид (он переписывал
-   сохранённое состояние при каждом запуске) — первый запуск теперь чистый.
-
-3. ~~Собрать через Gradle~~ — **сделано.** Wrapper (8.9) теперь в репозитории:
-
-   ```bash
-   cd android && ./gradlew assembleDebug
-   ```
-
-   Собранный APK: `app/build/outputs/apk/debug/app-debug.apk`, targetSdk 34,
-   подпись v2. Нужен `android/local.properties` с `sdk.dir` (в .gitignore).
-
-   **На телефоне ещё не запускался.** Ставить через
-   `C:\Android\platform-toolsdb.exe install -r <apk>`.
-   Если на устройстве стоит старый `muscle-rest-1.0.apk` — сначала `adb uninstall
-   rest.muscle.app`: он подписан другим ключом (jarsigner vs debug-keystore Gradle),
-   и установка поверх упадёт с `INSTALL_FAILED_UPDATE_INCOMPATIBLE`.
-
-4. **Проверить на телефоне.** Play Protect ругается на сайдлоад debug-подписи —
-   это ожидаемо, ставить через «Все равно установить» или `adb install`.
-
-## Грабли, о которых стоит помнить
-
-- **Версия задаётся только в `android/app/build.gradle`.** `tools/build-apk.sh`
-  вычитывает `versionCode`/`versionName` оттуда через `awk '$1 == "versionCode"'`
-  (сравнение с `$1` нужно, чтобы не поймать строки-комментарии). Раньше версия была
-  продублирована в скрипте и разъезжалась.
-  Схема: `versionName` = `0.x.y` до первого релиза, `versionCode` — просто счётчик,
-  растёт на 1 и никогда не уменьшается.
-
-- **smali дублирует Java.** `android/app/src/main/smali/rest/muscle/app/MainActivity.smali` —
-  ручной эквивалент `MainActivity.java`, нужен только для `tools/build-apk.sh`.
-  Правишь Java — правь и его. Gradle эту папку игнорирует.
-- **targetSdk 29 в offline-сборке.** `jarsigner` умеет только подпись v1, а Android
-  требует v2+ начиная с targetSdk 30. Gradle-сборка ставит targetSdk 34 и подписывает
-  нормально — расхождение намеренное.
-- **Шрифт тянется с Google Fonts.** Офлайн подставляется системный. Если хочется
-  стабильного вида — положить Roboto Flex в `web/` локально.
-- **Декоративный статусбар** нарисован внутри `index.html` и на телефоне дублирует
-  настоящий системный. Артефакт прототипа, не баг обёртки.
-
-## Как собиралась offline-версия (если понадобится повторить)
-
-```bash
-tools/build-apk.sh /path/to/apktool.jar /path/to/android.jar build
-# -> build/muscle-rest.apk
+```powershell
+C:\Android\platform-tools\adb.exe install -r ..\muscle-rest-0.1.0.apk
 ```
 
-- `apktool.jar` — из [releases](https://github.com/iBotPeaches/Apktool/releases),
-  внутри лежит прибитый `prebuilt/linux/aapt2_64` и smali-ассемблер.
-- `android.jar` — любой API ≥ 29, например из `$ANDROID_HOME/platforms/android-34/`.
+## Что осталось
+
+1. **Запустить на телефоне и проверить**, что сохранение переживает перезапуск
+   приложения и перезагрузку устройства.
+2. **Убрать демо-перемотку** — кнопка ⏩ в аппбаре (`#ffBtn`, `timeOffset`).
+   Обязательна к удалению перед уведомлениями: Java не знает о виртуальном времени,
+   будильники встанут по настоящим часам и разойдутся с экраном.
+3. **Уведомления и виджет.** Меняют архитектуру: `localStorage` системе недоступен,
+   состояние придётся вынести в SharedPreferences через `addJavascriptInterface`,
+   плюс `AlarmManager`/WorkManager на `t + rec`, приёмник `BOOT_COMPLETED`
+   (будильники не переживают перезагрузку) и `AppWidgetProvider`.
+   Отсчёт в шторке рисуется системой: `setWhen(readyAt)` + `setUsesChronometer(true)`
+   + `setChronometerCountDown(true)`, обновлять уведомление вручную не надо.
+   Переезд состояния в prefs — как раз тот случай, когда нужна миграция из v1.
+4. **Шрифт локально.** Roboto Flex тянется с Google Fonts, офлайн подставляется
+   системный.
+
+## Грабли
+
+- **Версия задаётся только в `android/app/build.gradle`.** Схема: `versionName` =
+  `0.x.y` до первого релиза, `versionCode` — счётчик, растёт на 1 и не уменьшается.
+- **AGP 9 тянет `kotlin-stdlib` по умолчанию**, хотя Kotlin в проекте нет.
+  Исключён в `app/build.gradle`: без этого debug-APK пухнет со 115 КБ до ~940 КБ
+  (в release его вырезал бы R8, но в debug минификация выключена).
+- **Insets обязательны на targetSdk 35+.** Окно всегда edge-to-edge;
+  `applyInsetPadding()` в `MainActivity` отодвигает страницу на высоту системных
+  панелей. Без этого шапка уезжает под статусбар.
+- **Back обрабатывается дважды.** С targetSdk 36 система зовёт колбэк из
+  `OnBackInvokedDispatcher` (регистрируется на API 33+), а `onBackPressed()`
+  оставлен для API < 33. Отсюда предупреждение компилятора про deprecated API —
+  оно ожидаемое, не чините его удалением метода.
+- **Инкрементальная сборка врёт про размер APK.** После смены зависимостей
+  меряйте размер только после `gradlew clean assembleDebug` — иначе на диске
+  остаётся APK от предыдущего прогона.
+- **Демо-перемотка сохраняется вместе с состоянием.** `timeOffset` пишется
+  в `localStorage`; иначе после перезапуска время «отматывалось» бы назад
+  и мышцы возвращались в восстановление.

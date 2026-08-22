@@ -75,18 +75,6 @@ body {
   }
 }
 
-/* Status bar */
-.statusbar {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 10px 18px 4px;
-  font-size: 13px;
-  font-weight: 500;
-  color: var(--md-on-surface-variant);
-}
-.statusbar-icons { display: flex; gap: 5px; align-items: center; }
-
 /* Top app bar */
 .appbar {
   display: flex;

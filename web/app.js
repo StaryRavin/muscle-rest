@@ -217,9 +217,6 @@ function tick() {
     }
   });
   if (flip) render();
-  const d = new Date(vnow());
-  $("#clock").textContent =
-    `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
 }
 
 // ---- Snackbar ---------------------------------------------------------
@@ -293,6 +290,10 @@ setInterval(tick, 1000);
 // Свёрнутое приложение усыпляет setInterval, так что таймеры на экране отстают
 // от реального времени. Возвращаемся на передний план — пересчитываем сразу,
 // не дожидаясь очередного тика.
+//
+// Именно tick(), а не render(): он правит таймеры на месте и перерисовывает
+// список только если мышца сменила секцию. Полный render() здесь пересобирал бы
+// innerHTML и заново проигрывал анимацию появления карточек при каждом возврате.
 document.addEventListener("visibilitychange", () => {
-  if (!document.hidden) { render(); tick(); }
+  if (!document.hidden) tick();
 });

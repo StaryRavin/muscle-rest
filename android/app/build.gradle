@@ -4,16 +4,15 @@ plugins {
 
 android {
     namespace "rest.muscle.app"
-    compileSdk 34
+    compileSdk 37
 
     defaultConfig {
         applicationId "rest.muscle.app"
         minSdk 24
-        targetSdk 34
+        targetSdk 37
         // versionCode — просто счётчик, монотонно растёт и никогда не уменьшается
         // (Android не даст поставить сборку с кодом меньше установленной).
         // versionName — для человека; 0.x = до первого релиза.
-        // tools/build-apk.sh вычитывает обе строки отсюда, формат менять осторожно.
         versionCode 2
         versionName "0.1.0"
     }
@@ -22,7 +21,6 @@ android {
         main {
             // веб-прототип лежит в корне репозитория и едет в APK как assets/
             assets.srcDirs = ["../../web"]
-            // smali/ нужен только offline-сборке (tools/build-apk.sh), Gradle его игнорирует
         }
     }
 
@@ -31,6 +29,13 @@ android {
             minifyEnabled false
             proguardFiles getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro"
         }
+    }
+
+    // AGP 9 кладёт kotlin-stdlib в зависимости по умолчанию. Kotlin в проекте нет,
+    // а стдлиб раздувает debug-APK с ~80 КБ до ~940 КБ (R8 его вырезал бы, но
+    // в debug минификация выключена). Исключаем явно.
+    configurations.configureEach {
+        exclude group: "org.jetbrains.kotlin", module: "kotlin-stdlib"
     }
 
     compileOptions {

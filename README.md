@@ -5,14 +5,13 @@
 ```
 web/       статический прототип (открывается в браузере как есть)
 android/   тонкая WebView-обёртка → APK
-tools/     offline-сборка APK без Android SDK
 ```
 
 ---
 
 ## web/ — прототип
 
-- `index.html` — разметка: статусбар, аппбар, секции «Готовы» / «Восстанавливаются», снэкбар
+- `index.html` — разметка: аппбар, секции «Готовы» / «Восстанавливаются», снэкбар
 - `style.css` — токены Material 3 dark, карточки, прогресс-кольца, морфинг-выпадашка (`.dd*`)
 - `app.js` — вся логика; состояние сохраняется в `localStorage`
 - `img2/` — SVG-ассеты: `body_front/back.svg` (силуэт) + оверлей на каждую мышцу
@@ -56,39 +55,36 @@ tools/     offline-сборка APK без Android SDK
 Одна `Activity` с `WebView`, которая грузит `file:///android_asset/index.html`.
 Содержимое `web/` попадает в APK как assets (`assets.srcDirs = ["../../web"]` в `app/build.gradle`), так что прототип правится в одном месте.
 
-`applicationId` — `rest.muscle.app`, minSdk 24.
+`applicationId` — `rest.muscle.app`. AGP 9.3.1, Gradle 9.5, compileSdk/targetSdk 37, minSdk 24.
 
-Обычная сборка:
+Две вещи, которые обязательны на targetSdk 35+ и без которых обёртка выглядит сломанной:
+
+- **Insets.** С targetSdk 35 окно всегда edge-to-edge. `MainActivity.applyInsetPadding()`
+  вешает `setOnApplyWindowInsetsListener` и отодвигает страницу на высоту системных
+  панелей, иначе шапка уезжает под статусбар, а конец списка — под навигацию.
+- **Back.** С targetSdk 36 система зовёт не `onBackPressed()`, а колбэк из
+  `OnBackInvokedDispatcher`. Регистрируется на API 33+; `onBackPressed()` оставлен
+  как путь для более старых устройств (minSdk 24).
+
+Схема `file://` **намеренная**: в `localStorage` этого origin лежат отметки о тренировках.
+Переезд на `WebViewAssetLoader` сменил бы origin и осиротил бы хранилище — счётчики сбросились бы.
+
+AGP 9 по умолчанию тянет `kotlin-stdlib`, хотя Kotlin в проекте нет; он исключён
+в `app/build.gradle`, иначе debug-APK пухнет с ~115 КБ до ~940 КБ.
+
+Сборка:
 
 ```bash
 cd android
 ./gradlew assembleDebug     # или открыть папку android/ в Android Studio
 ```
 
-## tools/ — offline-сборка APK
-
-`tools/build-apk.sh` собирает APK **без Android SDK и Gradle** — пригодится там, где недоступны `dl.google.com` / `maven.google.com`.
-
-Использует только:
-
-- `aapt2`, зашитый внутрь `apktool.jar` ([releases](https://github.com/iBotPeaches/Apktool/releases))
-- smali-ассемблер оттуда же: `android/app/src/main/smali/**` → `classes.dex`
-- любой `android.jar` (API ≥ 29) как `-I` для aapt2
-- `jarsigner` из JDK
-
-```bash
-tools/build-apk.sh /path/to/apktool.jar /path/to/android.jar build
-# -> build/muscle-rest.apk
-```
-
-Два нюанса этого пути:
-
-- `android/app/src/main/smali/MainActivity.smali` — ручной эквивалент `MainActivity.java`. **При правке Java его надо править тоже**; Gradle эту папку игнорирует.
-- Подпись только v1 (`jarsigner`), поэтому offline-сборка ставит `targetSdkVersion 29` — Android требует v2+ начиная с targetSdk 30. Gradle-сборка таких ограничений не имеет.
+Нужен `android/local.properties` с `sdk.dir` (в `.gitignore`, создаётся Android Studio
+или руками).
 
 ## Известные ограничения прототипа
 
 - Шрифт Roboto Flex тянется с Google Fonts, офлайн подставляется системный.
 - Уведомлений и виджета нет: для них состояние придётся вынести из `localStorage`
   в нативное хранилище — WebView-storage системе недоступен.
-- Декоративный статусбар нарисован внутри страницы и дублирует настоящий системный.
+- Кнопка ⏩ в аппбаре — демо-перемотка времени, в реальном приложении ей не место.
