@@ -195,9 +195,7 @@ main {
   transform: translateX(-50%);
   width: 100%;
   max-width: 430px;
-  /* 0.7 — полоса заметно ниже самого inset: значки статусбара сидят в его
-     середине, а нижняя часть на телефонах с вырезом уходит в пустоту. */
-  height: calc((var(--inset-top) + 8px) * 0.7);
+  height: calc(var(--inset-top) + 8px);
   z-index: 40;
   pointer-events: none;
   backdrop-filter: blur(14px);
