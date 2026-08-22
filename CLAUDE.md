@@ -45,7 +45,7 @@ android/   Gradle-проект: одна Activity с WebView на file:///androi
 
 Лежат в `Downloads\muscle-rest\`, подписаны **разными** ключами:
 
-- `muscle-rest-0.3.0.apk` (114 КБ) — актуальный. versionCode 4, targetSdk 37,
+- `muscle-rest-0.3.1.apk` (114 КБ) — актуальный. versionCode 5, targetSdk 37,
   подпись v2, debug-keystore Gradle.
 - `muscle-rest-1.0.apk` (78 КБ) — реликт первой offline-сборки, targetSdk 29,
   подпись v1, без сохранения состояния. Ставить поверх нельзя.
@@ -72,7 +72,7 @@ cd android; .\gradlew.bat assembleDebug
 в диалоге надо жать неприметную ссылку «Все равно установить»):
 
 ```powershell
-C:\Android\platform-tools\adb.exe install -r ..\muscle-rest-0.3.0.apk
+C:\Android\platform-tools\adb.exe install -r ..\muscle-rest-0.3.1.apk
 ```
 
 ## Что осталось
@@ -101,9 +101,17 @@ C:\Android\platform-tools\adb.exe install -r ..\muscle-rest-0.3.0.apk
 - **AGP 9 тянет `kotlin-stdlib` по умолчанию**, хотя Kotlin в проекте нет.
   Исключён в `app/build.gradle`: без этого debug-APK пухнет со 115 КБ до ~940 КБ
   (в release его вырезал бы R8, но в debug минификация выключена).
-- **Insets обязательны на targetSdk 35+.** Окно всегда edge-to-edge;
-  `applyInsetPadding()` в `MainActivity` отодвигает страницу на высоту системных
-  панелей. Без этого шапка уезжает под статусбар.
+- **Insets отдаются в CSS, а не в padding WebView.** `MainActivity` меряет
+  высоты панелей и через `evaluateJavascript` кладёт их в `--inset-top` и т.д.;
+  отступ и полосу размытия рисует уже страница. Вариант с `setPadding` на WebView
+  в 0.2.0/0.3.0 на устройстве не сработал — статусбар налезал на карточки.
+  Три страховки, потому что путь капризный: `requestApplyInsets()` на случай,
+  если первая рассылка прошла до подписки; повторная отдача в `onPageFinished`,
+  если insets пришли раньше загрузки страницы; и `getRootWindowInsets()`, если
+  слушатель не вызвался вовсе.
+- **Нижний inset не применяется намеренно.** Переменная `--inset-bottom`
+  публикуется, но CSS её не использует: к низу претензий нет, `padding-bottom`
+  оставлен 28px.
 - **Back обрабатывается дважды.** С targetSdk 36 система зовёт колбэк из
   `OnBackInvokedDispatcher` (регистрируется на API 33+), а `onBackPressed()`
   оставлен для API < 33. Отсюда предупреждение компилятора про deprecated API —

@@ -1,5 +1,11 @@
 /* Material 3 dark baseline tokens */
 :root {
+  /* Высоты системных панелей. MainActivity перезаписывает их реальными
+     значениями через evaluateJavascript; env() — запасной вариант, если
+     страница открыта не в обёртке. */
+  --inset-top: env(safe-area-inset-top, 0px);
+  --inset-bottom: env(safe-area-inset-bottom, 0px);
+
   --md-background: #141218;
   --md-surface: #141218;
   --md-surface-container-lowest: #0F0D13;
@@ -78,7 +84,7 @@ body {
 /* Content */
 main {
   flex: 1;
-  padding: 16px 16px 28px;  /* верхний отступ раньше давал аппбар */
+  padding: calc(var(--inset-top) + 16px) 16px 28px;
   display: flex;
   flex-direction: column;
   gap: 20px;
@@ -177,6 +183,27 @@ main {
   border: 1px dashed var(--md-outline-variant);
   font-size: 14px;
   color: var(--md-on-surface-variant);
+}
+
+/* Полоса под системным статусбаром.
+   Отступ у main убирает наложение в покое, но при прокрутке карточки всё равно
+   уезжают наверх — без размытия там мешанина из часов, значков и текста. */
+.top-scrim {
+  position: fixed;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 100%;
+  max-width: 430px;
+  height: calc(var(--inset-top) + 8px);
+  z-index: 40;
+  pointer-events: none;
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  background: linear-gradient(to bottom,
+              rgba(20, 18, 24, .92) 40%,
+              rgba(20, 18, 24, .55) 75%,
+              rgba(20, 18, 24, 0));
 }
 
 /* Snackbar */
