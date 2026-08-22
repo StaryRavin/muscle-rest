@@ -26,13 +26,30 @@ tools/     offline-сборка APK без Android SDK
 - `tools/build-apk.sh` — сборка APK без Android SDK и Gradle.
 - Один коммит на ветке `main`. **Не запушено** — см. «Что осталось».
 
-## Собранный APK
+## Собранные APK
 
-`muscle-rest-1.0.apk` (78 КБ) лежит рядом с репозиторием в `Downloads\muscle-rest\`.
-Подписан debug-ключом, `targetSdkVersion 29`. Проверено: `aapt2 dump badging`,
-`jarsigner -verify`, сверка всех 14 вызовов Android API из dex с сигнатурами в `android.jar`,
-рендер прототипа в headless Chromium с `file://` (карточки и SVG-схемы отрисовываются).
-На устройстве не запускался — эмулятора в той сессии не было.
+В `Downloads\muscle-rest\` лежат два, подписаны **разными** ключами:
+
+- `muscle-rest-1.0-gradle.apk` (82 КБ) — актуальный, собран Gradle 8.9 из этого репозитория.
+  targetSdk 34, подпись v2. Внутри прототип с сохранением и «разминкой».
+- `muscle-rest-1.0.apk` (78 КБ) — старый, из offline-сборки (`tools/build-apk.sh`),
+  targetSdk 29, подпись v1. Прототип без сохранения. Оставлен для истории.
+
+Ни один на устройстве не запускался.
+
+## Локальный тулчейн (поставлен в этой сессии)
+
+- JDK 17: `C:\Program Files\Microsoft\jdk-17.0.20.101-hotspot` (winget `Microsoft.OpenJDK.17`)
+- Android SDK: `C:\Android\sdk` — cmdline-tools, platform-tools, `platforms;android-34`, `build-tools;34.0.0`
+- Gradle 8.9: `C:\Android	ools\gradle-8.9` (нужен был один раз, чтобы сгенерировать wrapper)
+
+В PATH ничего не прописано. Для сборки:
+
+```powershell
+$env:JAVA_HOME = "C:\Program Files\Microsoft\jdk-17.0.20.101-hotspot"
+$env:ANDROID_HOME = "C:\Android\sdk"
+cd android; .\gradlew.bat assembleDebug
+```
 
 ## Что осталось
 
@@ -42,11 +59,23 @@ tools/     offline-сборка APK без Android SDK
    ключ `muscle-rest.v1` в `localStorage`. Заодно убран демо-сид (он переписывал
    сохранённое состояние при каждом запуске) — первый запуск теперь чистый.
 
-3. **Собрать через Gradle и проверить на телефоне.** На машине с Android SDK
-   нормальный путь — `cd android && ./gradlew assembleDebug`; тогда используется
-   `MainActivity.java`, а не smali, и подпись/targetSdk без ограничений offline-сборки.
-   Gradle wrapper в репозиторий не положен — сгенерируется при первом открытии
-   в Android Studio, либо `gradle wrapper`.
+3. ~~Собрать через Gradle~~ — **сделано.** Wrapper (8.9) теперь в репозитории:
+
+   ```bash
+   cd android && ./gradlew assembleDebug
+   ```
+
+   Собранный APK: `app/build/outputs/apk/debug/app-debug.apk`, targetSdk 34,
+   подпись v2. Нужен `android/local.properties` с `sdk.dir` (в .gitignore).
+
+   **На телефоне ещё не запускался.** Ставить через
+   `C:\Android\platform-toolsdb.exe install -r <apk>`.
+   Если на устройстве стоит старый `muscle-rest-1.0.apk` — сначала `adb uninstall
+   rest.muscle.app`: он подписан другим ключом (jarsigner vs debug-keystore Gradle),
+   и установка поверх упадёт с `INSTALL_FAILED_UPDATE_INCOMPATIBLE`.
+
+4. **Поднять версию.** `versionCode`/`versionName` всё ещё 1/1.0, хотя с той сборки
+   добавились сохранение и режим «разминка».
 
 ## Грабли, о которых стоит помнить
 
