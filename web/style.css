@@ -75,35 +75,10 @@ body {
   }
 }
 
-/* Top app bar */
-.appbar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 8px 8px 8px 16px;
-  min-height: 64px;
-}
-.appbar h1 {
-  font-size: 22px;
-  font-weight: 500;
-  letter-spacing: 0;
-}
-.icon-btn {
-  width: 48px; height: 48px;
-  border: none; border-radius: var(--radius-full);
-  background: transparent;
-  color: var(--md-on-surface-variant);
-  display: grid; place-items: center;
-  cursor: pointer;
-  transition: background .15s;
-}
-.icon-btn:hover { background: rgba(202,196,208,.12); }
-.icon-btn:active { background: rgba(202,196,208,.2); }
-
 /* Content */
 main {
   flex: 1;
-  padding: 0 16px 28px;
+  padding: 16px 16px 28px;  /* верхний отступ раньше давал аппбар */
   display: flex;
   flex-direction: column;
   gap: 20px;
@@ -203,15 +178,6 @@ main {
   font-size: 14px;
   color: var(--md-on-surface-variant);
 }
-
-.footnote {
-  font-size: 12px;
-  color: var(--md-outline);
-  text-align: center;
-  padding-top: 4px;
-  line-height: 1.5;
-}
-.footnote a { color: var(--md-outline); }
 
 /* Snackbar */
 .snackbar {

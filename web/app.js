@@ -273,14 +273,6 @@ document.addEventListener("click", e => {
   }
 });
 
-$("#ffBtn").addEventListener("click", () => {
-  timeOffset += 6 * H;
-  save();
-  render();
-  tick();
-  snack("Демо: время +6 часов");
-});
-
 // ---- Boot -------------------------------------------------------------
 load();
 render();
