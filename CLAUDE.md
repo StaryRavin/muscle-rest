@@ -45,7 +45,7 @@ android/   Gradle-проект: одна Activity с WebView на file:///androi
 
 Лежат в `Downloads\muscle-rest\`, подписаны **разными** ключами:
 
-- `muscle-rest-0.3.1.apk` (114 КБ) — актуальный. versionCode 5, targetSdk 37,
+- `muscle-rest-0.3.2.apk` (114 КБ) — актуальный. versionCode 6, targetSdk 37,
   подпись v2, debug-keystore Gradle.
 - `muscle-rest-1.0.apk` (78 КБ) — реликт первой offline-сборки, targetSdk 29,
   подпись v1, без сохранения состояния. Ставить поверх нельзя.
@@ -72,7 +72,7 @@ cd android; .\gradlew.bat assembleDebug
 в диалоге надо жать неприметную ссылку «Все равно установить»):
 
 ```powershell
-C:\Android\platform-tools\adb.exe install -r ..\muscle-rest-0.3.1.apk
+C:\Android\platform-tools\adb.exe install -r ..\muscle-rest-0.3.2.apk
 ```
 
 ## Что осталось
@@ -108,7 +108,9 @@ C:\Android\platform-tools\adb.exe install -r ..\muscle-rest-0.3.1.apk
   Три страховки, потому что путь капризный: `requestApplyInsets()` на случай,
   если первая рассылка прошла до подписки; повторная отдача в `onPageFinished`,
   если insets пришли раньше загрузки страницы; и `getRootWindowInsets()`, если
-  слушатель не вызвался вовсе.
+  слушатель не вызвался вовсе. **Проверено на устройстве в 0.3.1** — работает.
+  Высота `.top-scrim` = 70% от `--inset-top + 8px`: полоса заметно ниже самого
+  inset, потому что значки статусбара сидят в его середине.
 - **Нижний inset не применяется намеренно.** Переменная `--inset-bottom`
   публикуется, но CSS её не использует: к низу претензий нет, `padding-bottom`
   оставлен 28px.
