@@ -282,7 +282,7 @@ main {
   z-index: 5;
 }
 .dd.open .dd-menu {
-  max-height: 150px;
+  max-height: 200px; /* шапка 40 + разделитель 1 + по ~41 на пункт; сейчас 3 пункта */
   opacity: 1;
   pointer-events: auto;
   border-radius: 20px;

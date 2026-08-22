@@ -1,8 +1,25 @@
 "use strict";
 
 const H = 3600 * 1000;
+const REC_LIGHT = 12 * H;  // разминка
 const REC_NORMAL = 36 * H; // обычная: 24 + 12
 const REC_HARD = 60 * H;   // тяжёлая: 48 + 12
+
+// ---- Modes ------------------------------------------------------------
+// Порядок задаёт порядок пунктов в выпадашке. Высота .dd-menu в style.css
+// рассчитана на это количество — добавите режим, проверьте max-height.
+const MODES = [
+  { id: "light",  name: "Разминка", short: "разминка", rec: REC_LIGHT  },
+  { id: "normal", name: "Обычная",  short: "обычная",  rec: REC_NORMAL },
+  { id: "hard",   name: "Тяжёлая",  short: "тяжёлая",  rec: REC_HARD   },
+];
+
+// Сохранённая длительность может не совпасть ни с одним режимом (данные от
+// прошлой версии, другой набор режимов) — тогда просто показываем часы.
+function modeLabel(rec) {
+  const md = MODES.find(x => x.rec === rec);
+  return md ? md.short : `${Math.round(rec / H)} ч`;
+}
 
 // ---- Muscles ----------------------------------------------------------
 const MUSCLES = [
@@ -47,19 +64,60 @@ function bodyIcon(id) {
 }
 
 // ---- State ------------------------------------------------------------
-// trainedAt per muscle id (virtual ms), null = ready. Pre-seeded demo data.
+// state[id] = { t: trainedAt (virtual ms), rec: recovery duration ms } or null = never trained.
+// Recovering: now < t + rec. Ready: otherwise (rest counts up since t + rec).
+//
+// Хранится только момент тренировки: таймер нигде не «тикает» и ничего не считается
+// в фоне — остаток всегда вычисляется из часов при открытии. Поэтому свёрнутое приложение,
+// перезагрузка телефона и простой в неделю обрабатываются одинаково и бесплатно.
 let timeOffset = 0; // fast-forward accumulator
 const vnow = () => Date.now() + timeOffset;
 
-// state[id] = { t: trainedAt (virtual ms), rec: recovery duration ms } or null = never trained.
-// Recovering: now < t + rec. Ready: otherwise (rest counts up since t + rec).
 const state = {};
 MUSCLES.forEach(m => (state[m.id] = null));
-state.lats = { t: vnow() - (REC_HARD - (14 * H + 32 * 60000)), rec: REC_HARD };   // 14h32m left
-state.biceps = { t: vnow() - (REC_NORMAL - (8 * H + 15 * 60000)), rec: REC_NORMAL }; // 08h15m left
-state.chest = { t: vnow() - (REC_NORMAL + 6 * H), rec: REC_NORMAL };   // отдыхает 6ч
-state.abs = { t: vnow() - (REC_HARD + 2 * H + 20 * 60000), rec: REC_HARD }; // 2ч20м
-state.quads = { t: vnow() - (REC_HARD + 30 * H + 5 * 60000), rec: REC_HARD }; // 30ч
+
+// ---- Persistence ------------------------------------------------------
+const STORE_KEY = "muscle-rest.v1";
+const MUSCLE_IDS = new Set(MUSCLES.map(m => m.id));
+
+let storageWarned = false;
+
+function save() {
+  try {
+    localStorage.setItem(STORE_KEY, JSON.stringify({ v: 1, timeOffset, state }));
+  } catch (e) {
+    // Приватный режим, исчерпанная квота, отключённый DOM storage в WebView.
+    // Работать можно и так, но молча терять отметки — хуже всего.
+    if (!storageWarned) {
+      storageWarned = true;
+      snack("Сохранение недоступно — отметки пропадут при перезапуске");
+    }
+  }
+}
+
+// Битые или чужие данные молча игнорируются: потерять отметки неприятно,
+// но упасть на старте и не показать ничего — хуже.
+function load() {
+  let data;
+  try {
+    const raw = localStorage.getItem(STORE_KEY);
+    if (!raw) return;
+    data = JSON.parse(raw);
+  } catch (e) {
+    return;
+  }
+  if (!data || data.v !== 1 || typeof data.state !== "object" || !data.state) return;
+
+  if (Number.isFinite(data.timeOffset)) timeOffset = data.timeOffset;
+
+  const now = vnow();
+  Object.entries(data.state).forEach(([id, e]) => {
+    if (!MUSCLE_IDS.has(id) || e == null) return;              // мышцу переименовали или убрали
+    if (!Number.isFinite(e.t) || !Number.isFinite(e.rec) || e.rec <= 0) return;
+    // Часы могли перевести назад — иначе мышца бы восстанавливалась дольше своего срока.
+    state[id] = { t: Math.min(e.t, now), rec: e.rec };
+  });
+}
 
 // ---- Helpers ----------------------------------------------------------
 const $ = sel => document.querySelector(sel);
@@ -106,8 +164,7 @@ function render() {
           <div class="dd-menu">
             <button class="dd-head" data-close="${m.id}">Потренировал <span class="chev">▴</span></button>
             <div class="dd-divider"></div>
-            <button class="dd-item" data-train="${m.id}" data-mode="normal"><span>Обычная</span><span class="dur">36 ч</span></button>
-            <button class="dd-item" data-train="${m.id}" data-mode="hard"><span>Тяжёлая</span><span class="dur">60 ч</span></button>
+            ${MODES.map(md => `<button class="dd-item" data-train="${m.id}" data-mode="${md.id}"><span>${md.name}</span><span class="dur">${md.rec / H} ч</span></button>`).join("")}
           </div>
         </div>
       </div>`).join("")
@@ -122,7 +179,7 @@ function render() {
         ${bodyIcon(m.id)}
         <div class="info">
           <div class="name">${m.name}</div>
-          <div class="sub">Готова через <span data-t="${m.id}">${fmt(ms)}</span> · ${state[m.id].rec === REC_HARD ? "тяжёлая" : "обычная"}</div>
+          <div class="sub">Готова через <span data-t="${m.id}">${fmt(ms)}</span> · ${modeLabel(state[m.id].rec)}</div>
         </div>
         <div class="ring-wrap">
           <svg width="62" height="62" viewBox="0 0 62 62">
@@ -171,7 +228,7 @@ function snack(text, undoFn) {
   const el = $("#snackbar");
   el.innerHTML = `<span>${text}</span>` + (undoFn ? `<button id="undoBtn">Отменить</button>` : "");
   el.classList.add("show");
-  if (undoFn) $("#undoBtn").onclick = () => { undoFn(); hideSnack(); render(); };
+  if (undoFn) $("#undoBtn").onclick = () => { undoFn(); save(); hideSnack(); render(); };
   clearTimeout(snackTimer);
   snackTimer = setTimeout(hideSnack, 4000);
 }
@@ -197,17 +254,20 @@ document.addEventListener("click", e => {
   if (closeBtn) { closeDD(); return; }
   if (train) {
     const id = train.dataset.train;
-    const hard = train.dataset.mode === "hard";
+    const md = MODES.find(x => x.id === train.dataset.mode);
+    if (!md) return;
     const prev = state[id];
-    state[id] = { t: vnow(), rec: hard ? REC_HARD : REC_NORMAL };
+    state[id] = { t: vnow(), rec: md.rec };
+    save();
     closeDD();
     render();
     const m = MUSCLES.find(x => x.id === id);
-    snack(`${m.name}: ${hard ? "тяжёлая, восстановление 60 ч" : "обычная, восстановление 36 ч"}`, () => { state[id] = prev; });
+    snack(`${m.name}: ${md.short}, восстановление ${md.rec / H} ч`, () => { state[id] = prev; });
   } else if (reset) {
     const id = reset.dataset.reset;
     const prev = state[id];
     state[id] = { t: vnow() - prev.rec, rec: prev.rec }; // готова прямо сейчас
+    save();
     render();
     const m = MUSCLES.find(x => x.id === id);
     snack(`${m.name}: снова готова`, () => { state[id] = prev; });
@@ -218,12 +278,21 @@ document.addEventListener("click", e => {
 
 $("#ffBtn").addEventListener("click", () => {
   timeOffset += 6 * H;
+  save();
   render();
   tick();
   snack("Демо: время +6 часов");
 });
 
 // ---- Boot -------------------------------------------------------------
+load();
 render();
 tick();
 setInterval(tick, 1000);
+
+// Свёрнутое приложение усыпляет setInterval, так что таймеры на экране отстают
+// от реального времени. Возвращаемся на передний план — пересчитываем сразу,
+// не дожидаясь очередного тика.
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden) { render(); tick(); }
+});
