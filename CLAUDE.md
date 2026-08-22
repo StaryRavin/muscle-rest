@@ -45,7 +45,7 @@ android/   Gradle-проект: одна Activity с WebView на file:///androi
 
 Лежат в `Downloads\muscle-rest\`, подписаны **разными** ключами:
 
-- `muscle-rest-0.1.0.apk` (115 КБ) — актуальный. versionCode 2, targetSdk 37,
+- `muscle-rest-0.2.0.apk` (115 КБ) — актуальный. versionCode 3, targetSdk 37,
   подпись v2, debug-keystore Gradle.
 - `muscle-rest-1.0.apk` (78 КБ) — реликт первой offline-сборки, targetSdk 29,
   подпись v1, без сохранения состояния. Ставить поверх нельзя.
@@ -72,7 +72,7 @@ cd android; .\gradlew.bat assembleDebug
 в диалоге надо жать неприметную ссылку «Все равно установить»):
 
 ```powershell
-C:\Android\platform-tools\adb.exe install -r ..\muscle-rest-0.1.0.apk
+C:\Android\platform-tools\adb.exe install -r ..\muscle-rest-0.2.0.apk
 ```
 
 ## Что осталось
@@ -96,6 +96,8 @@ C:\Android\platform-tools\adb.exe install -r ..\muscle-rest-0.1.0.apk
 
 - **Версия задаётся только в `android/app/build.gradle`.** Схема: `versionName` =
   `0.x.y` до первого релиза, `versionCode` — счётчик, растёт на 1 и не уменьшается.
+  **Поднимать перед каждой отправкой APK наружу**: иначе две разные сборки уедут
+  под одной версией и на устройстве не разобрать, какая установлена.
 - **AGP 9 тянет `kotlin-stdlib` по умолчанию**, хотя Kotlin в проекте нет.
   Исключён в `app/build.gradle`: без этого debug-APK пухнет со 115 КБ до ~940 КБ
   (в release его вырезал бы R8, но в debug минификация выключена).
