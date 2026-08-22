@@ -30,8 +30,8 @@ tools/     offline-сборка APK без Android SDK
 
 В `Downloads\muscle-rest\` лежат два, подписаны **разными** ключами:
 
-- `muscle-rest-1.0-gradle.apk` (82 КБ) — актуальный, собран Gradle 8.9 из этого репозитория.
-  targetSdk 34, подпись v2. Внутри прототип с сохранением и «разминкой».
+- `muscle-rest-0.1.0.apk` (82 КБ) — актуальный, собран Gradle 8.9 из этого репозитория.
+  versionCode 2, targetSdk 34, подпись v2. Внутри прототип с сохранением и «разминкой».
 - `muscle-rest-1.0.apk` (78 КБ) — старый, из offline-сборки (`tools/build-apk.sh`),
   targetSdk 29, подпись v1. Прототип без сохранения. Оставлен для истории.
 
@@ -74,10 +74,17 @@ cd android; .\gradlew.bat assembleDebug
    rest.muscle.app`: он подписан другим ключом (jarsigner vs debug-keystore Gradle),
    и установка поверх упадёт с `INSTALL_FAILED_UPDATE_INCOMPATIBLE`.
 
-4. **Поднять версию.** `versionCode`/`versionName` всё ещё 1/1.0, хотя с той сборки
-   добавились сохранение и режим «разминка».
+4. **Проверить на телефоне.** Play Protect ругается на сайдлоад debug-подписи —
+   это ожидаемо, ставить через «Все равно установить» или `adb install`.
 
 ## Грабли, о которых стоит помнить
+
+- **Версия задаётся только в `android/app/build.gradle`.** `tools/build-apk.sh`
+  вычитывает `versionCode`/`versionName` оттуда через `awk '$1 == "versionCode"'`
+  (сравнение с `$1` нужно, чтобы не поймать строки-комментарии). Раньше версия была
+  продублирована в скрипте и разъезжалась.
+  Схема: `versionName` = `0.x.y` до первого релиза, `versionCode` — просто счётчик,
+  растёт на 1 и никогда не уменьшается.
 
 - **smali дублирует Java.** `android/app/src/main/smali/rest/muscle/app/MainActivity.smali` —
   ручной эквивалент `MainActivity.java`, нужен только для `tools/build-apk.sh`.

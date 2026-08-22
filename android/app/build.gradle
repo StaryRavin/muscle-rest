@@ -10,8 +10,12 @@ android {
         applicationId "rest.muscle.app"
         minSdk 24
         targetSdk 34
-        versionCode 1
-        versionName "1.0"
+        // versionCode — просто счётчик, монотонно растёт и никогда не уменьшается
+        // (Android не даст поставить сборку с кодом меньше установленной).
+        // versionName — для человека; 0.x = до первого релиза.
+        // tools/build-apk.sh вычитывает обе строки отсюда, формат менять осторожно.
+        versionCode 2
+        versionName "0.1.0"
     }
 
     sourceSets {

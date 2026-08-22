@@ -22,6 +22,16 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 MAIN="$ROOT/android/app/src/main"
 WORK="$OUT/work"
 
+# Версия берётся из app/build.gradle, чтобы offline-сборка не разъезжалась с Gradle.
+GRADLE_FILE="$ROOT/android/app/build.gradle"
+VERSION_CODE="$(awk '$1 == "versionCode" {print $2; exit}' "$GRADLE_FILE")"
+VERSION_NAME="$(awk '$1 == "versionName" {gsub(/"/, "", $2); print $2; exit}' "$GRADLE_FILE")"
+[ -n "$VERSION_CODE" ] && [ -n "$VERSION_NAME" ] || {
+  echo "не удалось вычитать versionCode/versionName из $GRADLE_FILE" >&2
+  exit 1
+}
+echo "версия: $VERSION_NAME ($VERSION_CODE)"
+
 rm -rf "$OUT" && mkdir -p "$WORK/compiled" "$OUT"
 
 # 0. aapt2 из apktool.jar
@@ -52,7 +62,7 @@ PY
   --manifest "$WORK/AndroidManifest.xml" \
   -A "$WORK/assets" \
   --min-sdk-version 24 --target-sdk-version 29 \
-  --version-code 1 --version-name 1.0 \
+  --version-code "$VERSION_CODE" --version-name "$VERSION_NAME" \
   -o "$WORK/unsigned.apk" \
   "$WORK/res.zip"
 
