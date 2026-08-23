@@ -45,6 +45,8 @@ android/   тонкая WebView-обёртка → APK
 ### Ассеты мышц
 
 Пути из [react-native-body-highlighter](https://github.com/HichamELBSI/react-native-body-highlighter) (MIT), канвас 724×1448.
+Задней дельты в исходном наборе нет: `rear-delts.svg` — передний `delts.svg`,
+отзеркаленный в заднюю половину канваса (`translate(1448,0) scale(-1,1)`).
 Карточки режут зоны через `viewBox` (таблица `CROPS` в app.js: [x, y, w, h]); руки/плечи — кроп одной руки.
 Зелёная подсветка готовых — CSS `hue-rotate` поверх красного оверлея.
 

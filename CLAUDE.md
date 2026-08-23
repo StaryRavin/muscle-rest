@@ -45,7 +45,7 @@ android/   Gradle-проект: одна Activity с WebView на file:///androi
 
 Лежат в `Downloads\muscle-rest\`, подписаны **разными** ключами:
 
-- `muscle-rest-0.4.0.apk` (114 КБ) — актуальный. versionCode 8, targetSdk 37,
+- `muscle-rest-0.5.0.apk` (115 КБ) — актуальный. versionCode 9, targetSdk 37,
   подпись v2, debug-keystore Gradle.
 - `muscle-rest-1.0.apk` (78 КБ) — реликт первой offline-сборки, targetSdk 29,
   подпись v1, без сохранения состояния. Ставить поверх нельзя.
@@ -72,7 +72,7 @@ cd android; .\gradlew.bat assembleDebug
 в диалоге надо жать неприметную ссылку «Все равно установить»):
 
 ```powershell
-C:\Android\platform-tools\adb.exe install -r ..\muscle-rest-0.4.0.apk
+C:\Android\platform-tools\adb.exe install -r ..\muscle-rest-0.5.0.apk
 ```
 
 ## Что осталось
@@ -109,6 +109,13 @@ C:\Android\platform-tools\adb.exe install -r ..\muscle-rest-0.4.0.apk
   если первая рассылка прошла до подписки; повторная отдача в `onPageFinished`,
   если insets пришли раньше загрузки страницы; и `getRootWindowInsets()`, если
   слушатель не вызвался вовсе. **Проверено на устройстве в 0.3.1** — работает.
+- **Оверлеи мышц делятся на половины канваса.** Канвас body-highlighter 1448px:
+  передние мышцы имеют `viewBox="0 0 724 1448"`, задние — `viewBox="724 0 724 1448"`.
+  Новую заднюю мышцу без готового ассета можно получить зеркалом передней:
+  `<g transform="translate(1448,0) scale(-1,1)">` — так сделан `rear-delts.svg`.
+  Кроп в `CROPS` задаётся в отрисованных 0..724, а не в координатах исходника.
+- **Добавление мышцы формат не ломает.** Новый id просто стартует с `null`,
+  сохранённые записи читаются как были — миграция не нужна.
 - **Порог двух колонок — не произвольное число.** `main` использует
   `auto-fit, minmax(min(380px, 100%), 1fr)`. 380px — минимум, при котором `.info`
   в карточке получает ~124px и «тренировалась» (94px) влезает: кнопка `.dd`
