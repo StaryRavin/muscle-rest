@@ -59,11 +59,10 @@ body {
   align-items: flex-start;
 }
 
-/* Phone frame */
+/* Корневой контейнер: занимает всю ширину экрана — на раскладушке это важно */
 .phone {
   position: relative;
   width: 100%;
-  max-width: 430px;
   min-height: 100dvh;
   background: var(--md-background);
   color: var(--md-on-surface);
@@ -71,22 +70,18 @@ body {
   flex-direction: column;
   overflow: hidden;
 }
-@media (min-width: 500px) {
-  body { padding: 24px 0; align-items: flex-start; }
-  .phone {
-    min-height: calc(100dvh - 48px);
-    border-radius: 28px;
-    border: 1px solid var(--md-outline-variant);
-    box-shadow: 0 24px 64px rgba(0,0,0,.55);
-  }
-}
-
 /* Content */
 main {
   flex: 1;
   padding: calc(var(--inset-top) + 16px) 16px 28px;
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  /* «Готовы» слева, «Восстанавливаются» справа — но только когда каждой секции
+     хватает 380px. Уже — и .info в карточке сжимается до нечитаемого: кнопка
+     «Потренировал» занимает фиксированные 148px, иконка ещё 52.
+     auto-fit сам решает, сколько колонок влезло, — брейкпоинт угадывать не надо.
+     min(380px, 100%) не даёт треку стать шире экрана на обычном телефоне. */
+  grid-template-columns: repeat(auto-fit, minmax(min(380px, 100%), 1fr));
+  align-items: start;
   gap: 20px;
 }
 .section-label {
@@ -130,6 +125,9 @@ main {
   color: var(--md-on-surface-variant);
 }
 .card .sub.ready-text { color: var(--md-ready); font-weight: 500; }
+/* Иначе «Квадрицепсы» и «тренировалась» не переносятся и рисуются
+   поверх кнопки: у .info min-width 0, а overflow видимый. */
+.card .name, .card .sub { overflow-wrap: anywhere; }
 
 /* Buttons */
 .btn {
@@ -191,10 +189,8 @@ main {
 .top-scrim {
   position: fixed;
   top: 0;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 100%;
-  max-width: 430px;
+  left: 0;
+  right: 0;
   height: calc(var(--inset-top) + 8px);
   z-index: 40;
   pointer-events: none;

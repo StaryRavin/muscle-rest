@@ -45,7 +45,7 @@ android/   Gradle-проект: одна Activity с WebView на file:///androi
 
 Лежат в `Downloads\muscle-rest\`, подписаны **разными** ключами:
 
-- `muscle-rest-0.3.3.apk` (114 КБ) — актуальный. versionCode 7, targetSdk 37,
+- `muscle-rest-0.4.0.apk` (114 КБ) — актуальный. versionCode 8, targetSdk 37,
   подпись v2, debug-keystore Gradle.
 - `muscle-rest-1.0.apk` (78 КБ) — реликт первой offline-сборки, targetSdk 29,
   подпись v1, без сохранения состояния. Ставить поверх нельзя.
@@ -72,7 +72,7 @@ cd android; .\gradlew.bat assembleDebug
 в диалоге надо жать неприметную ссылку «Все равно установить»):
 
 ```powershell
-C:\Android\platform-tools\adb.exe install -r ..\muscle-rest-0.3.3.apk
+C:\Android\platform-tools\adb.exe install -r ..\muscle-rest-0.4.0.apk
 ```
 
 ## Что осталось
@@ -109,6 +109,13 @@ C:\Android\platform-tools\adb.exe install -r ..\muscle-rest-0.3.3.apk
   если первая рассылка прошла до подписки; повторная отдача в `onPageFinished`,
   если insets пришли раньше загрузки страницы; и `getRootWindowInsets()`, если
   слушатель не вызвался вовсе. **Проверено на устройстве в 0.3.1** — работает.
+- **Порог двух колонок — не произвольное число.** `main` использует
+  `auto-fit, minmax(min(380px, 100%), 1fr)`. 380px — минимум, при котором `.info`
+  в карточке получает ~124px и «тренировалась» (94px) влезает: кнопка `.dd`
+  жёстко занимает 148px, иконка ещё 52. По вьюпорту это ~812px.
+  На 600px две колонки давали `.info` 18px — имена рисовались поверх кнопок.
+  Проверять переполнение надо по `el.scrollWidth > el.clientWidth`, а не по
+  границам блоков: блок остаётся в пределах, наружу лезет текст.
 - **Высоту `.top-scrim` не укорачивать.** `calc(var(--inset-top) + 8px)` — это то,
   что владелец принял. В 0.3.2 пробовали 70% от этого (56 -> 39px при inset 48px):
   на устройстве стало хуже, откатили в 0.3.3.

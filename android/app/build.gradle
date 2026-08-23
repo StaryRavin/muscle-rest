@@ -13,8 +13,8 @@ android {
         // versionCode — просто счётчик, монотонно растёт и никогда не уменьшается
         // (Android не даст поставить сборку с кодом меньше установленной).
         // versionName — для человека; 0.x = до первого релиза.
-        versionCode 7
-        versionName "0.3.3"
+        versionCode 8
+        versionName "0.4.0"
     }
 
     sourceSets {
